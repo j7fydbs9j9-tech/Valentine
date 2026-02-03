@@ -1,0 +1,320 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Für Hase 💘</title>
+  <style>
+    :root{
+      --bg:#f6f6f6;
+      --card:#ffffff;
+      --muted:#666;
+      --yes:#1f8a5b;
+      --no:#e24a4a;
+      --shadow: 0 12px 34px rgba(0,0,0,.10);
+      --radius: 18px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--font);
+      background:var(--bg);
+      display:grid;
+      place-items:center;
+      min-height:100vh;
+      padding:24px;
+    }
+    .card{
+      width:min(520px, 100%);
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:22px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .media{
+      width: 340px;          /* etwas größer für deine Fotos */
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+      display:block;
+      margin: 6px auto 14px;
+      background:#ddd;
+    }
+    h1{
+      font-size:20px;
+      margin: 8px 0 18px;
+      font-weight:650;
+      color:var(--muted);
+    }
+    .btnRow{
+      display:flex;
+      gap:14px;
+      justify-content:center;
+      align-items:flex-start;
+      flex-wrap:wrap;
+      margin-top:6px;
+    }
+    button{
+      border:0;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 18px;
+      cursor:pointer;
+      transition: transform .15s ease;
+      box-shadow: 0 10px 22px rgba(0,0,0,.10);
+      user-select:none;
+      touch-action: manipulation;
+      min-width: 150px;
+    }
+    button:active{ transform: scale(.98); }
+
+    #yesBtn{
+      background: var(--yes);
+      color: #fff;
+      transform-origin: center;
+      will-change: transform;
+    }
+
+    /* No-Button + Text bewegen sich zusammen */
+    .noWrap{
+      position:relative;
+      display:inline-flex;
+      flex-direction:column;
+      align-items:center;
+      gap:6px;
+      padding: 4px 2px;
+      will-change: transform;
+      animation: wiggle 1.15s ease-in-out infinite;
+    }
+    #noBtn{
+      background: #fff;
+      color: var(--no);
+      border: 2px solid rgba(226,74,74,.35);
+      min-width: 150px;
+    }
+    .catchMe{
+      font-size: 13px;
+      color:#9a9a9a;
+      font-weight:650;
+      letter-spacing:.2px;
+      user-select:none;
+    }
+
+    /* “Tanzen” */
+    @keyframes wiggle{
+      0%   { transform: translate(0,0) rotate(0deg); }
+      15%  { transform: translate(7px,-2px) rotate(2deg); }
+      30%  { transform: translate(-6px,3px) rotate(-2deg); }
+      45%  { transform: translate(8px,2px) rotate(1deg); }
+      60%  { transform: translate(-7px,-1px) rotate(-1deg); }
+      75%  { transform: translate(5px,3px) rotate(2deg); }
+      100% { transform: translate(0,0) rotate(0deg); }
+    }
+
+    .hidden{ display:none; }
+
+    /* Finale: Canvas fürs Feuerwerk liegt über dem Bild */
+    #finalWrap{
+      position:relative;
+      display:inline-block;
+    }
+    #fireworks{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      border-radius:14px;
+    }
+    .yayText{
+      font-size:28px;
+      font-weight:900;
+      margin-top:12px;
+      letter-spacing:.6px;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="card" id="screenAsk">
+    <!-- Startbild: Hasen -->
+    <img class="media" id="askImg" src="./IMG_7389.jpeg" alt="hasen" />
+
+    <h1 id="question">Hase, willst du mein Valentinsdate sein?</h1>
+
+    <div class="btnRow">
+      <button id="yesBtn">Ja 💘</button>
+
+      <div class="noWrap" id="noWrap">
+        <button id="noBtn">Nein</button>
+        <div class="catchMe">fang mich doch</div>
+      </div>
+    </div>
+  </main>
+
+  <main class="card hidden" id="screenYay">
+    <div id="finalWrap">
+      <!-- Finale: euer Bild -->
+      <img class="media" id="finalImg" src="./IMG_6093.jpeg" alt="finale" />
+      <canvas id="fireworks"></canvas>
+    </div>
+
+    <div class="yayText">YAYYYY!!! 💘🎆</div>
+  </main>
+
+  <script>
+    // ---- NO Texte ----
+    const noPhrases = [
+      "wie nein?",
+      "safe safe?",
+      "komm schon",
+      "maaaaaaan",
+      "los jetzt!!!"
+    ];
+
+    let noCount = 0;
+    let yesScale = 1;
+
+    const yesBtn   = document.getElementById("yesBtn");
+    const noBtn    = document.getElementById("noBtn");
+    const noWrap   = document.getElementById("noWrap");
+    const ask      = document.getElementById("screenAsk");
+    const yay      = document.getElementById("screenYay");
+
+    function showYay(){
+      ask.classList.add("hidden");
+      yay.classList.remove("hidden");
+      startFireworks();
+    }
+
+    yesBtn.addEventListener("click", showYay);
+
+    noBtn.addEventListener("click", () => {
+      noCount = Math.min(noCount + 1, noPhrases.length);
+      const i = Math.min(noCount - 1, noPhrases.length - 1);
+      noBtn.textContent = noPhrases[i];
+
+      yesScale = Math.min(yesScale + 0.22, 2.7);
+      yesBtn.style.transform = `scale(${yesScale})`;
+
+      // kurzer “Turbo-Tanz”
+      noWrap.style.animationDuration = "0.62s";
+      setTimeout(() => noWrap.style.animationDuration = "1.15s", 700);
+    });
+
+    // ---------------------------
+    // Feuerwerk (Canvas) – ohne Libraries
+    // ---------------------------
+    const canvas = document.getElementById("fireworks");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let rafId = null;
+    let lastSpawn = 0;
+    let running = false;
+
+    function resizeCanvasToMatchImage(){
+      const img = document.getElementById("finalImg");
+      const rect = img.getBoundingClientRect();
+      canvas.width  = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+    }
+
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function spawnBurst(){
+      const w = canvas.width, h = canvas.height;
+      const cx = rand(w*0.2, w*0.8);
+      const cy = rand(h*0.15, h*0.55);
+      const count = Math.floor(rand(45, 80));
+
+      for(let i=0;i<count;i++){
+        const angle = rand(0, Math.PI*2);
+        const speed = rand(1.2, 3.8);
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: rand(42, 90),
+          size: rand(1.2, 2.8),
+          r: Math.floor(rand(180, 255)),
+          g: Math.floor(rand(180, 255)),
+          b: Math.floor(rand(180, 255)),
+          a: 1
+        });
+      }
+    }
+
+    function tick(){
+      if(!running) return;
+
+      // leichtes Nachleuchten / Fade
+      ctx.fillStyle = "rgba(0,0,0,0.06)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      particles = particles.filter(p => p.life > 0 && p.a > 0.02);
+
+      for(const p of particles){
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.03;     // gravity
+        p.vx *= 0.99;
+        p.vy *= 0.99;
+        p.life -= 1;
+        p.a *= 0.985;
+
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${p.a})`;
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      const now = performance.now();
+      if(now - lastSpawn > 420 && particles.length < 950){
+        spawnBurst();
+        lastSpawn = now;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startFireworks(){
+      const img = document.getElementById("finalImg");
+
+      // Wichtig: erst wenn das Bild gerendert ist, Canvas richtig setzen
+      requestAnimationFrame(() => {
+        resizeCanvasToMatchImage();
+        running = true;
+
+        // Canvas einmal “clean” starten
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "rgba(0,0,0,0.00)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+
+        // Start-Bursts
+        for(let i=0;i<3;i++) spawnBurst();
+        lastSpawn = performance.now();
+
+        cancelAnimationFrame(rafId);
+        tick();
+
+        // nach 7s stoppen (wirkt classy)
+        setTimeout(() => {
+          running = false;
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+        }, 7200);
+      });
+    }
+
+    // iPhone Rotation/Resize
+    window.addEventListener("resize", () => {
+      if(!yay.classList.contains("hidden")) resizeCanvasToMatchImage();
+    });
+  </script>
+</body>
+</html>
